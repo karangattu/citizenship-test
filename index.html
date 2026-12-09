@@ -51,14 +51,22 @@
       <div class="brand">
         <span class="flag" aria-hidden="true"><svg class="icon icon-flag"><use href="#i-flag"/></svg></span>
         <div>
-          <h1>US Citizenship Test Practice</h1>
-          <p class="subtitle">2025 Naturalization Civics Test &bull; 128 official questions</p>
+          <h1 data-i18n="siteTitle">US Citizenship Test Practice</h1>
+          <p class="subtitle" data-i18n="subtitle">2025 Naturalization Civics Test &bull; 128 official questions</p>
         </div>
       </div>
-      <nav class="nav" aria-label="Main">
-        <button data-nav="home" class="nav-btn active">Quiz</button>
-        <button data-nav="study" class="nav-btn">Study all 128</button>
+      <nav class="nav" aria-label="Main" data-i18n-aria="navLabel">
+        <button data-nav="home" class="nav-btn active" data-i18n="navQuiz">Quiz</button>
+        <button data-nav="study" class="nav-btn" data-i18n="navStudy">Study all 128</button>
       </nav>
+      <div class="lang-row">
+        <label for="lang-select" data-i18n="language">Language</label>
+        <select id="lang-select" class="lang-select">
+          <option value="en">English</option>
+          <option value="es">Español</option>
+          <option value="zh">简体中文</option>
+        </select>
+      </div>
     </div>
   </header>
 
@@ -66,48 +74,44 @@
     <!-- HOME / START -->
     <section id="view-home" class="view">
       <div id="resume-banner" class="card resume hidden">
-        <h2>Pick up where you left off</h2>
+        <h2 data-i18n="resumeTitle">Pick up where you left off</h2>
         <p id="resume-text"></p>
         <div class="resume-actions">
-          <button id="btn-resume" class="btn primary">Resume quiz</button>
-          <button id="btn-discard" class="btn ghost">Discard</button>
+          <button id="btn-resume" class="btn primary" data-i18n="resumeBtn">Resume quiz</button>
+          <button id="btn-discard" class="btn ghost" data-i18n="discardBtn">Discard</button>
         </div>
       </div>
 
       <div class="card hero">
-        <h2>Practice like the real oral test</h2>
-        <p>
-          The USCIS officer asks you <strong>20 questions</strong> drawn from the official list of
-          <strong>128 civics questions</strong>. You must answer <strong>12 correctly to pass</strong>.
-          The officer stops early once you reach 12 correct or 9 wrong.
-        </p>
+        <h2 data-i18n="heroTitle">Practice like the real oral test</h2>
+<p data-i18n-html="heroHtml">The USCIS officer asks you <strong>20 questions</strong> drawn from the official list of <strong>128 civics questions</strong>. You must answer <strong>12 correctly to pass</strong>. The officer stops early once you reach 12 correct or 9 wrong.</p>
         <ul class="rules">
-          <li><strong>20</strong> randomized questions per quiz</li>
-          <li>Need <strong>12 / 20</strong> to pass (60%)</li>
-          <li>Full answer key + score at the end</li>
+          <li data-i18n-html="rule1Html"><strong>20</strong> randomized questions per quiz</li>
+          <li data-i18n-html="rule2Html">Need <strong>12 / 20</strong> to pass (60%)</li>
+          <li data-i18n-html="rule3Html">Full answer key + score at the end</li>
         </ul>
-        <h3 class="section-title">Start practice</h3>
+        <h3 class="section-title" data-i18n="startPractice">Start practice</h3>
         <div class="mode-grid">
           <div class="mode featured">
-            <div class="mode-head"><span class="mode-icon" aria-hidden="true"><svg class="icon"><use href="#i-list-checks"/></svg></span><h3>Standard quiz</h3></div>
-            <p>20 random questions from all 128. Need 12 correct.</p>
-            <button id="btn-start-standard" class="btn primary">Start 20-question quiz</button>
+            <div class="mode-head"><span class="mode-icon" aria-hidden="true"><svg class="icon"><use href="#i-list-checks"/></svg></span><h3 data-i18n="modeStdTitle">Standard quiz</h3></div>
+            <p data-i18n="modeStdDesc">20 random questions from all 128. Need 12 correct.</p>
+            <button id="btn-start-standard" class="btn primary" data-i18n="modeStdBtn">Start 20-question quiz</button>
           </div>
           <div class="mode">
-            <div class="mode-head"><span class="mode-icon" aria-hidden="true"><svg class="icon"><use href="#i-star"/></svg></span><h3>65/20 consideration</h3></div>
-            <p>65+ with 20 years as a permanent resident: 10 questions from the 20 starred (<span aria-hidden="true">*</span>) questions. Need 6 correct.</p>
-            <button id="btn-start-senior" class="btn secondary">Start 10-question quiz</button>
+            <div class="mode-head"><span class="mode-icon" aria-hidden="true"><svg class="icon"><use href="#i-star"/></svg></span><h3 data-i18n="modeSenTitle">65/20 consideration</h3></div>
+            <p data-i18n-html="modeSenHtml">65+ with 20 years as a permanent resident: 10 questions from the 20 starred (<span aria-hidden="true">*</span>) questions. Need 6 correct.</p>
+            <button id="btn-start-senior" class="btn secondary" data-i18n="modeSenBtn">Start 10-question quiz</button>
           </div>
           <div class="mode">
-            <div class="mode-head"><span class="mode-icon" aria-hidden="true"><svg class="icon"><use href="#i-target"/></svg></span><h3>Weak spots</h3></div>
-            <p>20 questions weighted toward the ones you missed, then ones you have not seen yet.</p>
-            <button id="btn-start-weak" class="btn secondary">Practice weak spots</button>
+            <div class="mode-head"><span class="mode-icon" aria-hidden="true"><svg class="icon"><use href="#i-target"/></svg></span><h3 data-i18n="modeWeakTitle">Weak spots</h3></div>
+            <p data-i18n="modeWeakDesc">20 questions weighted toward the ones you missed, then ones you have not seen yet.</p>
+            <button id="btn-start-weak" class="btn secondary" data-i18n="modeWeakBtn">Practice weak spots</button>
           </div>
         </div>
         <div class="hero-actions">
-          <button id="btn-browse-study" class="btn ghost">Browse study list instead <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+          <button id="btn-browse-study" class="btn ghost"><span data-i18n="browseStudy">Browse study list instead</span> <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
         </div>
-        <p class="source-note">
+        <p class="source-note" data-i18n-html="sourceNoteHtml">
           Question bank: USCIS M-1778 (09/25), 2025 version.
           <a href="https://www.uscis.gov/sites/default/files/document/questions-and-answers/2025-Civics-Test-128-Questions-and-Answers.pdf" target="_blank" rel="noopener">Official PDF</a>
           &bull;
@@ -117,38 +121,38 @@
       </div>
 
       <div class="card progress-card">
-        <h3 class="section-title">Your progress</h3>
+        <h3 class="section-title" data-i18n="progressTitle">Your progress</h3>
         <div class="coverage">
           <div class="coverage-head">
-            <span>Question bank coverage</span>
+            <span data-i18n="coverageLabel">Question bank coverage</span>
             <span id="coverage-count">0 / 128</span>
           </div>
-          <div class="coverage-bar" role="progressbar" aria-label="Questions seen" aria-valuemin="0" aria-valuemax="128" aria-valuenow="0" id="coverage-bar">
+          <div class="coverage-bar" role="progressbar" aria-label="Questions seen" data-i18n-aria="questionsSeenAria" aria-valuemin="0" aria-valuemax="128" aria-valuenow="0" id="coverage-bar">
             <div id="coverage-fill" class="coverage-fill"></div>
           </div>
           <p id="home-stats" class="stats"></p>
           <p id="progress-breakdown" class="stats breakdown"></p>
-          <button id="btn-reset-stats" class="link-btn">Reset my progress</button>
+          <button id="btn-reset-stats" class="link-btn" data-i18n="resetBtn">Reset my progress</button>
         </div>
       </div>
 
       <div class="card local-card">
         <details class="local-setup" id="local-setup">
-          <summary>Your state answers <span class="muted">(optional)</span></summary>
+          <summary data-i18n-html="localSummaryHtml">Your state answers <span class="muted">(optional)</span></summary>
           <div class="local-body">
-            <p class="muted">Four questions ask about your own state. Pick yours and save your officials once; they stay on this device.</p>
-            <label for="local-state">State or territory</label>
+            <p class="muted" data-i18n="localDesc">Four questions ask about your own state. Pick yours and save your officials once; they stay on this device.</p>
+            <label for="local-state" data-i18n="stateLabel">State or territory</label>
             <select id="local-state"></select>
             <p id="local-capital" class="local-capital"></p>
-            <label for="local-senator">One of your U.S. senators</label>
-            <input id="local-senator" type="text" autocomplete="off" placeholder="Name" />
-            <label for="local-rep">Your U.S. representative</label>
-            <input id="local-rep" type="text" autocomplete="off" placeholder="Name" />
-            <label for="local-governor">Your governor</label>
-            <input id="local-governor" type="text" autocomplete="off" placeholder="Name" />
-            <button id="btn-save-local" class="btn secondary" type="button">Save my state answers</button>
+            <label for="local-senator" data-i18n="senatorLabel">One of your U.S. senators</label>
+            <input id="local-senator" type="text" autocomplete="off" placeholder="Name" data-i18n-ph="namePlaceholder" />
+            <label for="local-rep" data-i18n="repLabel">Your U.S. representative</label>
+            <input id="local-rep" type="text" autocomplete="off" placeholder="Name" data-i18n-ph="namePlaceholder" />
+            <label for="local-governor" data-i18n="governorLabel">Your governor</label>
+            <input id="local-governor" type="text" autocomplete="off" placeholder="Name" data-i18n-ph="namePlaceholder" />
+            <button id="btn-save-local" class="btn secondary" type="button" data-i18n="saveLocalBtn">Save my state answers</button>
             <p id="local-status" class="muted" aria-live="polite"></p>
-            <p class="muted">
+            <p class="muted" data-i18n-html="localLookupHtml">
               Look yours up:
               <a href="https://www.senate.gov/senators/senators-contact.htm" target="_blank" rel="noopener">senate.gov</a>,
               <a href="https://www.house.gov/representatives" target="_blank" rel="noopener">house.gov</a>,
@@ -164,16 +168,16 @@
       <div class="quiz-top">
         <div class="quiz-top-main">
           <div id="quiz-progress-text" class="progress-text">Question 1 of 20</div>
-          <div id="quiz-progress-bar" class="progress-bar" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0">
+          <div id="quiz-progress-bar" class="progress-bar" role="progressbar" aria-label="Quiz progress" data-i18n-aria="quizProgressAria" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0">
             <div id="quiz-progress-fill" class="progress-fill"></div>
           </div>
         </div>
         <div class="score-chips">
-          <span class="chip ok"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> <span id="quiz-correct">0</span> correct</span>
-          <span class="chip bad"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg> <span id="quiz-wrong">0</span> wrong</span>
-          <span class="chip need">Need <span id="quiz-need">12</span></span>
-          <span class="chip pass-next hidden" id="chip-pass-next"><span id="quiz-to-pass"></span> to pass</span>
-          <span class="chip fail-next hidden" id="chip-fail-next"><span id="quiz-to-fail"></span> to fail</span>
+          <span class="chip ok"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> <span id="quiz-correct">0</span> <span data-i18n="correctWord">correct</span></span>
+          <span class="chip bad"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg> <span id="quiz-wrong">0</span> <span data-i18n="wrongWord">wrong</span></span>
+          <span class="chip need"><span data-i18n="needWord">Need</span> <span id="quiz-need">12</span></span>
+          <span class="chip pass-next hidden" id="chip-pass-next"><span id="quiz-to-pass"></span> <span data-i18n="toPassWord">to pass</span></span>
+          <span class="chip fail-next hidden" id="chip-fail-next"><span id="quiz-to-fail"></span> <span data-i18n="toFailWord">to fail</span></span>
         </div>
       </div>
       <p id="quiz-live" class="sr-only" aria-live="polite" aria-atomic="true"></p>
@@ -181,26 +185,26 @@
       <div class="card quiz-card" id="quiz-card">
         <div class="meta-row">
           <span id="quiz-category" class="badge"></span>
-          <span id="quiz-starred" class="badge star hidden" title="65/20 question">*</span>
+          <span id="quiz-starred" class="badge star hidden" title="65/20 question" data-i18n-title="starredTitle">*</span>
           <span id="quiz-qnum" class="qnum"></span>
         </div>
-        <p class="hint">Listen to the question and say your answer out loud.</p>
+        <p class="hint" data-i18n="hintListen">Listen to the question and say your answer out loud.</p>
         <div class="quiz-actions">
-          <button id="btn-listen" class="btn primary" type="button" aria-describedby="quiz-progress-text">Listen to question</button>
-          <button id="btn-show-question" class="btn ghost" type="button" aria-expanded="false" aria-controls="quiz-question">Show question</button>
-          <button id="btn-reveal" class="btn secondary">Show answer</button>
+          <button id="btn-listen" class="btn primary" type="button" aria-describedby="quiz-progress-text" data-i18n="listenBtn">Listen to question</button>
+          <button id="btn-show-question" class="btn ghost" type="button" aria-expanded="false" aria-controls="quiz-question" data-i18n="showQuestionBtn">Show question</button>
+          <button id="btn-reveal" class="btn secondary" data-i18n="revealBtn">Show answer</button>
         </div>
         <h2 id="quiz-question" class="quiz-q" hidden></h2>
         <p id="quiz-audio-status" class="hint audio-status" role="status"></p>
         <div id="quiz-answers" class="answers hidden"></div>
         <div id="quiz-grade-row" class="grade-row hidden">
-          <p class="grade-prompt">Did you get it right? (Be honest — the officer only accepts the official answers.)</p>
+          <p class="grade-prompt" data-i18n="gradePrompt">Did you get it right? (Be honest — the officer only accepts the official answers.)</p>
           <div class="grade-btns">
-            <button id="btn-correct" class="btn correct">I got it right <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button>
-            <button id="btn-wrong" class="btn wrong">I missed it <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+            <button id="btn-correct" class="btn correct"><span data-i18n="correctBtn">I got it right</span> <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button>
+            <button id="btn-wrong" class="btn wrong"><span data-i18n="wrongBtn">I missed it</span> <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
           </div>
         </div>
-        <button id="btn-quit" class="link-btn">End quiz early</button>
+        <button id="btn-quit" class="link-btn" data-i18n="quitBtn">End quiz early</button>
       </div>
     </section>
 
@@ -209,47 +213,47 @@
       <div id="result-banner" class="card result-banner" tabindex="-1"></div>
       <div id="results-breakdown" class="card breakdown-card hidden"></div>
       <div class="result-actions">
-        <button id="btn-retry" class="btn primary">New randomized quiz</button>
-        <button id="btn-review-study" class="btn secondary">Study all 128</button>
-        <button id="btn-share" class="btn ghost">Share result</button>
-        <button id="btn-home" class="btn ghost">Home</button>
+        <button id="btn-retry" class="btn primary" data-i18n="retryBtn">New randomized quiz</button>
+        <button id="btn-review-study" class="btn secondary" data-i18n="reviewStudyBtn">Study all 128</button>
+        <button id="btn-share" class="btn ghost" data-i18n="shareBtn">Share result</button>
+        <button id="btn-home" class="btn ghost" data-i18n="homeBtn">Home</button>
       </div>
       <div class="review-head">
-        <h3>Answer review</h3>
-        <label class="check inline-check"><input type="checkbox" id="review-missed-only" /> Missed only</label>
+        <h3 data-i18n="answerReviewTitle">Answer review</h3>
+        <label class="check inline-check"><input type="checkbox" id="review-missed-only" /> <span data-i18n="missedOnly">Missed only</span></label>
       </div>
-      <p class="muted">Your self-marked score plus every accepted answer for the questions you were asked.</p>
+      <p class="muted" data-i18n="reviewIntro">Your self-marked score plus every accepted answer for the questions you were asked.</p>
       <div id="results-list"></div>
       <div class="result-actions sticky-actions">
-        <button id="btn-retry-bottom" class="btn primary">New randomized quiz</button>
-        <button id="btn-home-bottom" class="btn ghost">Home</button>
+        <button id="btn-retry-bottom" class="btn primary" data-i18n="retryBtn">New randomized quiz</button>
+        <button id="btn-home-bottom" class="btn ghost" data-i18n="homeBtn">Home</button>
       </div>
     </section>
 
     <!-- STUDY -->
     <section id="view-study" class="view hidden">
       <div class="card">
-        <h2>All 128 official questions</h2>
-        <p class="muted">Search, filter by section, or show only the 20 starred 65/20 questions. Answers are the USCIS-accepted answers.</p>
+        <h2 data-i18n="studyTitle">All 128 official questions</h2>
+        <p class="muted" data-i18n="studyDesc">Search, filter by section, or show only the 20 starred 65/20 questions. Answers are the USCIS-accepted answers.</p>
         <div class="study-controls">
-          <input id="study-search" type="search" placeholder="Search questions or answers…" aria-label="Search questions" />
-          <select id="study-filter" aria-label="Filter by section">
-            <option value="all">All sections</option>
-            <option value="American Government">American Government</option>
-            <option value="American History">American History</option>
-            <option value="Symbols and Holidays">Symbols and Holidays</option>
+          <input id="study-search" type="search" placeholder="Search questions or answers…" aria-label="Search questions" data-i18n-ph="searchPh" data-i18n-aria="searchAria" />
+          <select id="study-filter" aria-label="Filter by section" data-i18n-aria="filterAria">
+            <option value="all" data-i18n="filterAll">All sections</option>
+            <option value="American Government" data-i18n="filterGov">American Government</option>
+            <option value="American History" data-i18n="filterHist">American History</option>
+            <option value="Symbols and Holidays" data-i18n="filterSym">Symbols and Holidays</option>
           </select>
-          <label class="check"><input type="checkbox" id="study-starred" /> 65/20 starred only (*)</label>
-          <label class="check"><input type="checkbox" id="study-missed" /> Missed only</label>
+          <label class="check"><input type="checkbox" id="study-starred" /> <span data-i18n="starredOnly">65/20 starred only (*)</span></label>
+          <label class="check"><input type="checkbox" id="study-missed" /> <span data-i18n="missedOnly">Missed only</span></label>
         </div>
         <div class="study-tools">
           <p id="study-count" class="muted"></p>
           <div class="study-tools-btns">
-            <button id="btn-expand-all" class="btn ghost small">Expand all</button>
-            <button id="btn-collapse-all" class="btn ghost small">Collapse all</button>
+            <button id="btn-expand-all" class="btn ghost small" data-i18n="expandAll">Expand all</button>
+            <button id="btn-collapse-all" class="btn ghost small" data-i18n="collapseAll">Collapse all</button>
           </div>
         </div>
-        <p class="legend muted"><span class="dot dot-correct" aria-hidden="true"></span> Correct last try · <span class="dot dot-wrong" aria-hidden="true"></span> Missed last try · <span class="dot dot-unseen" aria-hidden="true"></span> Unseen</p>
+        <p class="legend muted" data-i18n-html="legendHtml"><span class="dot dot-correct" aria-hidden="true"></span> Correct last try · <span class="dot dot-wrong" aria-hidden="true"></span> Missed last try · <span class="dot dot-unseen" aria-hidden="true"></span> Unseen</p>
       </div>
       <div id="study-list"></div>
     </section>
@@ -259,7 +263,7 @@
 
   <footer class="site-footer">
     <div class="wrap">
-      <p>
+      <p data-i18n-html="footerHtml">
         Unofficial study tool. Official source: USCIS 2025 Civics Test (M-1778).
         Always verify current-official answers at
         <a href="https://www.uscis.gov/citizenship/find-study-materials-and-resources/check-for-test-updates" target="_blank" rel="noopener">uscis.gov/citizenship/testupdates</a>.
@@ -268,7 +272,10 @@
   </footer>
 
   <script src="./questions.js"></script>
+  <script src="./questions-es.js"></script>
+  <script src="./questions-zh.js"></script>
   <script src="./state-data.js"></script>
+  <script src="./translations.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

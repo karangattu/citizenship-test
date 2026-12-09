@@ -10,6 +10,11 @@ const validate = require("../scripts/validate.js");
 const ROOT = path.resolve(__dirname, "..");
 
 const bank = validate.loadGlobals("questions.js", ["QUESTIONS"]).QUESTIONS;
+const ui = validate.loadGlobals("translations.js", ["UI_TEXT", "CATEGORY_TEXT", "SUBCATEGORY_TEXT", "STATE_TEXT"]);
+const translations = {
+  es: validate.loadGlobals("questions-es.js", ["QUESTIONS_ES"]).QUESTIONS_ES,
+  zh: validate.loadGlobals("questions-zh.js", ["QUESTIONS_ZH"]).QUESTIONS_ZH
+};
 const local = validate.loadGlobals("state-data.js", ["STATES", "LOCAL_QUESTION", "STATE_DEFAULTS"]);
 
 test("question bank matches the official 2025 structure", function () {
@@ -102,6 +107,45 @@ test("every quiz question has a bundled recording for its current wording", func
   assert.deepEqual(validate.validateQuestionAudio([{ id: 1, question: "An updated question." }]), [
     "Q1 recording does not match the question text"
   ]);
+});
+
+
+test("Spanish and Simplified Chinese translations cover every question and answer", function () {
+  assert.deepEqual(validate.validateQuestionTranslations(bank, translations), []);
+  assert.equal(translations.es.length, 128);
+  assert.equal(translations.zh.length, 128);
+  assert.match(translations.es[0][0], /¿/);
+  assert.match(translations.zh[0][0], /政库|政体/);
+
+  const droppedAnswer = JSON.parse(JSON.stringify(translations.es));
+  droppedAnswer[0][1].pop();
+  assert.ok(validate.validateQuestionTranslations(bank, { es: droppedAnswer, zh: translations.zh }).length > 0, "a missing translated answer is rejected");
+
+  const missingRow = JSON.parse(JSON.stringify(translations.zh));
+  missingRow.pop();
+  assert.ok(validate.validateQuestionTranslations(bank, { es: translations.es, zh: missingRow }).length > 0, "a missing translated question is rejected");
+});
+
+test("UI strings exist in English, Spanish, and Simplified Chinese", function () {
+  assert.deepEqual(validate.validateUiText(ui.UI_TEXT), []);
+  assert.deepEqual(validate.validateI18n(), []);
+  assert.ok(Object.keys(ui.UI_TEXT.en).length >= 80, "the full UI is translated");
+
+  const broken = JSON.parse(JSON.stringify(ui.UI_TEXT));
+  delete broken.es.heroTitle;
+  assert.ok(validate.validateUiText(broken).length > 0, "a missing string is rejected");
+});
+
+test("state names and capitals are translated for Spanish and Chinese", function () {
+  assert.deepEqual(validate.validateStateText(local.STATES, ui.STATE_TEXT), []);
+  assert.equal(ui.STATE_TEXT.es.NY.name, "Nueva York");
+  assert.equal(ui.STATE_TEXT.zh.CA.name, "加利福尼亚州");
+  assert.equal(ui.STATE_TEXT.zh.CA.capital, "萨克拉门托");
+  assert.equal(ui.STATE_TEXT.zh.DC.capital, null);
+
+  const broken = JSON.parse(JSON.stringify(ui.STATE_TEXT));
+  delete broken.zh.CA;
+  assert.ok(validate.validateStateText(local.STATES, broken).length > 0, "a missing state translation is rejected");
 });
 
 test("state data script parses in a clean context", function () {

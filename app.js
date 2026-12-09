@@ -3,9 +3,9 @@
   "use strict";
 
   var MODES = {
-    standard: { total: 20, need: 12, pool: "all", label: "Standard quiz" },
-    senior: { total: 10, need: 6, pool: "starred", label: "65/20 quiz" },
-    weak: { total: 20, need: 12, pool: "weak", label: "Weak-spot practice" }
+    standard: { total: 20, need: 12, pool: "all", labelKey: "modeStdLabel" },
+    senior: { total: 10, need: 6, pool: "starred", labelKey: "modeSenLabel" },
+    weak: { total: 20, need: 12, pool: "weak", labelKey: "modeWeakLabel" }
   };
 
   var STATS_KEY = "civics-stats-v1";
@@ -14,6 +14,125 @@
   var pendingResume = null;
   var gradingLock = false;
   var toastTimer = null;
+
+  var LANG_KEY = "civics-lang-v1";
+  var SUPPORTED_LANGS = ["en", "es", "zh"];
+  var lang = loadLang();
+
+  function loadLang() {
+    try {
+      var fromUrl = new URLSearchParams(location.search).get("lang");
+      if (SUPPORTED_LANGS.indexOf(fromUrl) !== -1) return fromUrl;
+    } catch (e) { /* ignore */ }
+    try {
+      var saved = localStorage.getItem(LANG_KEY);
+      if (SUPPORTED_LANGS.indexOf(saved) !== -1) return saved;
+    } catch (e) { /* ignore */ }
+    return "en"; // English is the default; a saved choice or ?lang= wins.
+  }
+
+  function t(key, vars) {
+    var dict = (typeof UI_TEXT !== "undefined" && UI_TEXT[lang]) || {};
+    var fallback = (typeof UI_TEXT !== "undefined" && UI_TEXT.en) || {};
+    var out = dict[key] || fallback[key] || key;
+    if (vars) {
+      Object.keys(vars).forEach(function (k) {
+        out = out.split("{" + k + "}").join(String(vars[k]));
+      });
+    }
+    return out;
+  }
+
+  function categoryText(en) {
+    var m = (typeof CATEGORY_TEXT !== "undefined" && CATEGORY_TEXT[lang]) || {};
+    return m[en] || en;
+  }
+
+  function subcategoryText(en) {
+    var m = (typeof SUBCATEGORY_TEXT !== "undefined" && SUBCATEGORY_TEXT[lang]) || {};
+    return m[en] || en;
+  }
+
+  // Display copy for a question in the current language. Internal fields stay English,
+  // and the English recordings (audio/<id>.mp3) are unaffected by the display language.
+  function localizedQuestion(q) {
+    var rows = null;
+    if (lang === "es" && typeof QUESTIONS_ES !== "undefined") rows = QUESTIONS_ES;
+    if (lang === "zh" && typeof QUESTIONS_ZH !== "undefined") rows = QUESTIONS_ZH;
+    if (!rows || !q) return q;
+    var tr = rows[q.id - 1];
+    if (!tr) return q;
+    return {
+      id: q.id, starred: q.starred, dynamic: q.dynamic,
+      question: tr[0], answers: tr[1],
+      category: categoryText(q.category), subcategory: subcategoryText(q.subcategory)
+    };
+  }
+
+  function englishById() {
+    var byId = {};
+    bank().forEach(function (q) { byId[q.id] = q; });
+    return byId;
+  }
+
+  function localizedState(code) {
+    var info = stateInfo(code);
+    if (!info) return null;
+    var m = (typeof STATE_TEXT !== "undefined" && STATE_TEXT[lang] && STATE_TEXT[lang][code]) || null;
+    return {
+      code: info.code,
+      name: m ? m.name : info.name,
+      capital: m ? m.capital : info.capital,
+      note: m && m.note ? m.note : info.note
+    };
+  }
+
+  function applyStaticStrings() {
+    document.documentElement.lang = lang === "zh" ? "zh-CN" : lang;
+    document.title = t("docTitle");
+    var meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.setAttribute("content", t("metaDesc"));
+    document.querySelectorAll("[data-i18n]").forEach(function (el) {
+      el.textContent = t(el.getAttribute("data-i18n"));
+    });
+    document.querySelectorAll("[data-i18n-html]").forEach(function (el) {
+      el.innerHTML = t(el.getAttribute("data-i18n-html"));
+    });
+    document.querySelectorAll("[data-i18n-aria]").forEach(function (el) {
+      el.setAttribute("aria-label", t(el.getAttribute("data-i18n-aria")));
+    });
+    document.querySelectorAll("[data-i18n-ph]").forEach(function (el) {
+      el.setAttribute("placeholder", t(el.getAttribute("data-i18n-ph")));
+    });
+    document.querySelectorAll("[data-i18n-title]").forEach(function (el) {
+      el.setAttribute("title", t(el.getAttribute("data-i18n-title")));
+    });
+    var sel = $("lang-select");
+    if (sel) sel.value = lang;
+  }
+
+  function setLanguage(next) {
+    if (SUPPORTED_LANGS.indexOf(next) === -1) return;
+    lang = next;
+    try { localStorage.setItem(LANG_KEY, next); } catch (e) { /* private mode */ }
+    stopQuestionAudio();
+    applyStaticStrings();
+    rebuildStateOptions();
+    fillLocalInputs();
+    updateCapitalLine();
+    renderHomeStats();
+    renderResume();
+    if (!$("view-quiz").classList.contains("hidden") && state.order.length) {
+      var wasRevealed = state.revealed;
+      renderQuestion();
+      if (wasRevealed) revealAnswer();
+    } else if (!$("view-results").classList.contains("hidden")) {
+      renderBreakdown();
+      renderResultsList();
+    } else if (!$("view-study").classList.contains("hidden")) {
+      renderStudy();
+    }
+  }
 
   var state = {
     mode: "standard",
@@ -145,7 +264,7 @@
     var profile = loadLocal();
     if (!profile.state) return "";
     if (field === "capital") {
-      var info = stateInfo(profile.state);
+      var info = localizedState(profile.state);
       return info && info.capital ? info.capital : "";
     }
     return (profile[field] || "").trim();
@@ -155,9 +274,9 @@
     var sel = $("local-state");
     var line = $("local-capital");
     if (!sel || !line) return;
-    var info = stateInfo(sel.value);
-    if (!info) { line.textContent = "Choose a state or territory."; return; }
-    line.textContent = info.note ? info.note : "Capital: " + info.capital;
+    var info = localizedState(sel.value);
+    if (!info) { line.textContent = t("chooseState"); return; }
+    line.textContent = info.note ? info.note : t("capitalLine", { capital: info.capital });
   }
 
   function fillLocalInputs() {
@@ -170,23 +289,32 @@
     $("local-senator").value = same ? (profile.senator || "") : ((defaults && defaults.senator) || "");
     $("local-rep").value = same ? (profile.representative || "") : ((defaults && defaults.representative) || "");
     $("local-governor").value = same ? (profile.governor || "") : ((defaults && defaults.governor) || "");
-    var name = (stateInfo(sel.value) || {}).name || "this state";
+    var name = (localizedState(sel.value) || {}).name || "";
     $("local-status").textContent = same && profile.savedAt
-      ? "Saved for " + name + "."
+      ? t("savedForState", { name: name })
       : defaults
-        ? "Filled in current " + name + " officials. Review and save to use them in the quiz."
+        ? t("filledOfficials", { name: name })
         : "";
+  }
+
+  function rebuildStateOptions() {
+    var sel = $("local-state");
+    if (!sel || typeof STATES === "undefined") return;
+    var current = sel.value;
+    sel.innerHTML = "";
+    STATES.forEach(function (s) {
+      var opt = document.createElement("option");
+      opt.value = s.code;
+      opt.textContent = (localizedState(s.code) || s).name;
+      sel.appendChild(opt);
+    });
+    if (current) sel.value = current;
   }
 
   function initLocalSetup() {
     var sel = $("local-state");
     if (!sel || typeof STATES === "undefined") return;
-    STATES.forEach(function (s) {
-      var opt = document.createElement("option");
-      opt.value = s.code;
-      opt.textContent = s.name;
-      sel.appendChild(opt);
-    });
+    rebuildStateOptions();
     var profile = loadLocal();
     if (profile.state) sel.value = profile.state;
     fillLocalInputs();
@@ -200,7 +328,7 @@
     $("btn-save-local").addEventListener("click", function () {
       var state = sel.value;
       if (!state) {
-        $("local-status").textContent = "Pick a state or territory first.";
+        $("local-status").textContent = t("pickStateFirst");
         return;
       }
       saveLocal({
@@ -211,7 +339,7 @@
         savedAt: new Date().toISOString()
       });
       fillLocalInputs();
-      $("local-status").textContent = "Saved for " + (stateInfo(state) || {}).name + ". State questions now show your answers.";
+      $("local-status").textContent = t("savedStateMsg", { name: (localizedState(state) || {}).name || "" });
     });
   }
   // ---------- In-progress quiz (device only) ----------
@@ -255,9 +383,10 @@
       return;
     }
     var cfg = MODES[pendingResume.mode];
-    $("resume-text").textContent =
-      cfg.label + " · " + pendingResume.log.length + " of " + pendingResume.orderIds.length +
-      " answered · " + pendingResume.correct + " correct, " + pendingResume.wrong + " wrong.";
+    $("resume-text").textContent = t("resumeText", {
+      mode: t(cfg.labelKey), done: pendingResume.log.length, total: pendingResume.orderIds.length,
+      correct: pendingResume.correct, wrong: pendingResume.wrong
+    });
     banner.classList.remove("hidden");
   }
 
@@ -330,7 +459,7 @@
     if (!questionAudio) return;
     questionAudio.pause();
     questionAudio = null;
-    $("btn-listen").textContent = "Listen to question";
+    $("btn-listen").textContent = t("listenBtn");
   }
 
   function toggleQuestionAudio() {
@@ -341,11 +470,11 @@
     var status = $("quiz-audio-status");
     questionAudio = audio;
     status.textContent = "";
-    $("btn-listen").textContent = "Stop audio";
+    $("btn-listen").textContent = t("stopAudioBtn");
     function unavailable() {
       if (audio !== questionAudio) return;
       stopQuestionAudio();
-      status.textContent = "Audio is unavailable. You can read the question instead.";
+      status.textContent = t("audioUnavailable");
     }
     audio.addEventListener("ended", function () {
       if (audio === questionAudio) stopQuestionAudio();
@@ -357,7 +486,7 @@
   function showQuestionText(visible) {
     var btn = $("btn-show-question");
     $("quiz-question").hidden = !visible;
-    btn.textContent = visible ? "Hide question" : "Show question";
+    btn.textContent = visible ? t("hideQuestionBtn") : t("showQuestionBtn");
     btn.setAttribute("aria-expanded", String(visible));
   }
 
@@ -365,7 +494,7 @@
   function startQuiz(mode) {
     var all = bank();
     if (!all || !all.length) {
-      alert("Question bank failed to load.");
+      alert(t("bankFailed"));
       return;
     }
     state.mode = mode;
@@ -430,14 +559,16 @@
     showQuestionText(false);
     state.revealed = false;
     gradingLock = false;
-    $("quiz-progress-text").textContent =
-      cfg.label + " — Question " + (state.index + 1) + " of " + state.order.length;
+    var disp = localizedQuestion(q);
+    $("quiz-progress-text").textContent = t("progressQuestion", {
+      mode: t(cfg.labelKey), current: state.index + 1, total: state.order.length
+    });
     $("quiz-progress-fill").style.width = ((state.index) / state.order.length * 100) + "%";
     updateScoreChips();
-    $("quiz-category").textContent = q.category + " · " + q.subcategory;
+    $("quiz-category").textContent = disp.category + " · " + disp.subcategory;
     $("quiz-starred").classList.toggle("hidden", !q.starred);
-    $("quiz-qnum").textContent = "Q" + q.id + " of 128";
-    $("quiz-question").textContent = q.question;
+    $("quiz-qnum").textContent = t("qOf", { id: q.id });
+    $("quiz-question").textContent = disp.question;
     var bar = $("quiz-progress-bar");
     if (bar) {
       bar.setAttribute("aria-valuemax", String(state.order.length));
@@ -454,23 +585,32 @@
 
   function revealAnswer() {
     var q = state.order[state.index];
+    var disp = localizedQuestion(q);
     var box = $("quiz-answers");
-    var items = q.answers.map(function (a) { return "<li>" + esc(a) + "</li>"; }).join("");
+    var items = disp.answers.map(function (a) { return "<li>" + esc(a) + "</li>"; }).join("");
+    var officialEn = "";
+    if (lang !== "en") {
+      // The interview accepts the English wording; show it exactly as USCIS lists it.
+      var enItems = q.answers.map(function (a) { return "<li>" + esc(a) + "</li>"; }).join("");
+      officialEn = '<p class="muted official-note" style="margin:10px 0 0">' + esc(t("officialEnglishNote")) +
+        '</p><p class="answers-title" style="margin-top:6px">' + esc(t("officialEnglishTitle")) +
+        '</p><ul lang="en">' + enItems + "</ul>";
+    }
     var note = q.dynamic
-      ? '<p class="muted" style="margin:8px 0 0">' + icon("alert") + ' This answer can change. Verify at <a href="https://www.uscis.gov/citizenship/find-study-materials-and-resources/check-for-test-updates" target="_blank" rel="noopener">uscis.gov test updates</a>.</p>'
+      ? '<p class="muted" style="margin:8px 0 0">' + icon("alert") + " " + t("dynamicNoteHtml") + "</p>"
       : "";
     if (localFieldFor(q.id)) {
       var mine = localAnswerFor(q.id);
       note += mine
-        ? '<p class="your-answer"><strong>Your saved answer:</strong> ' + esc(mine) + "</p>"
-        : '<p class="your-answer muted">Add your state on the Home screen to see your own answer here.</p>';
+        ? '<p class="your-answer"><strong>' + esc(t("yourSavedAnswer")) + "</strong> " + esc(mine) + "</p>"
+        : '<p class="your-answer muted">' + esc(t("addYoursHome")) + "</p>";
     }
-    box.innerHTML = '<p class="answers-title">Accepted answer' + (q.answers.length > 1 ? "s" : "") + ' (any one is correct):</p><ul>' + items + "</ul>" + note;
+    box.innerHTML = '<p class="answers-title">' + esc(t(q.answers.length > 1 ? "answersTitleMany" : "answersTitleOne")) + "</p><ul>" + items + "</ul>" + officialEn + note;
     box.classList.remove("hidden");
     $("quiz-grade-row").classList.remove("hidden");
     $("btn-reveal").classList.add("hidden");
     state.revealed = true;
-    setLive("Answer revealed. Mark yourself correct or missed.");
+    setLive(t("liveRevealed"));
     scrollToEl(box, "center");
   }
 
@@ -492,9 +632,9 @@
     card.classList.add(userCorrect ? "flash-correct" : "flash-wrong");
     var cfgLate = MODES[state.mode];
     var message = userCorrect
-      ? "Correct — " + state.correct + "/" + cfgLate.need + " needed"
-      : "Missed — " + state.wrong + " wrong so far";
-    setLive(message + ". Next question shortly.");
+      ? t("liveCorrect", { correct: state.correct, need: cfgLate.need })
+      : t("liveWrong", { wrong: state.wrong });
+    setLive(message + t("liveNext"));
     var advance = function () {
       card.classList.remove("flash-correct", "flash-wrong");
       gradingLock = false;
@@ -526,10 +666,10 @@
     });
     var names = Object.keys(byCat);
     if (!names.length) { box.classList.add("hidden"); return; }
-    var html = "<h3>Score by section</h3>";
+    var html = "<h3>" + esc(t("breakdownTitle")) + "</h3>";
     names.forEach(function (name) {
       var c = byCat[name];
-      html += '<div class="breakdown-row"><span>' + esc(name) + '</span><strong>' + c.right + " / " + c.total + "</strong></div>";
+      html += '<div class="breakdown-row"><span>' + esc(categoryText(name)) + '</span><strong>' + c.right + " / " + c.total + "</strong></div>";
     });
     box.innerHTML = html;
     box.classList.remove("hidden");
@@ -542,21 +682,28 @@
     var rows = state.log.map(function (r, i) { return { r: r, i: i }; })
       .filter(function (row) { return !missedOnly || !row.r.userCorrect; });
     if (!rows.length) {
-      list.innerHTML = "<p class=\"muted\">Nothing to show — you missed nothing in this quiz. " + icon("party") + "</p>";
+      list.innerHTML = "<p class=\"muted\">" + esc(t("nothingMissed")) + " " + icon("party") + "</p>";
       return;
     }
+    var enById = englishById();
     list.innerHTML = rows.map(function (row) {
       var r = row.r, i = row.i;
       var cls = r.userCorrect ? "right" : "wrong";
       var tag = r.userCorrect
-        ? '<span class="verdict right">You: correct</span>'
-        : '<span class="verdict wrong">You: missed</span>';
-      var answers = r.answers.map(function (a) { return "<li>" + esc(a) + "</li>"; }).join("");
+        ? '<span class="verdict right">' + esc(t("verdictCorrect")) + "</span>"
+        : '<span class="verdict wrong">' + esc(t("verdictWrong")) + "</span>";
+      var enQ = enById[r.id];
+      var disp = enQ ? localizedQuestion(enQ) : r;
+      var answers = disp.answers.map(function (a) { return "<li>" + esc(a) + "</li>"; }).join("");
+      var officialEn = lang !== "en" && enQ
+        ? '<p class="review-en"><span class="muted">' + esc(t("officialEnglishTitle")) + '</span> <span lang="en">' +
+          enQ.answers.map(function (a) { return esc(a); }).join("; ") + "</span></p>"
+        : "";
       return '<div class="review-item ' + cls + '">' +
-        '<p class="review-q">' + (i + 1) + ". " + esc(r.question) + "</p>" +
-        '<div class="review-meta">Q' + r.id + " · " + esc(r.category) + (r.starred ? " · 65/20 *" : "") + "</div>" +
+        '<p class="review-q">' + (i + 1) + ". " + esc(disp.question) + "</p>" +
+        '<div class="review-meta">' + esc(t("qOf", { id: r.id })) + " · " + esc(disp.category) + (r.starred ? " · 65/20 *" : "") + "</div>" +
         '<p class="review-verdict">' + tag + "</p>" +
-        '<ul class="review-answers">' + answers + "</ul></div>";
+        '<ul class="review-answers">' + answers + "</ul>" + officialEn + "</div>";
     }).join("");
   }
 
@@ -573,19 +720,18 @@
     var detail;
     if (state.finishedEarly) {
       detail = state.correct >= cfg.need
-        ? "The test stopped early once you reached " + cfg.need + " correct, just like the real interview."
-        : "The test stopped early after " + state.wrong + " wrong answers, just like the real interview.";
-      detail += " You answered <strong>" + state.correct + "</strong> correctly out of " + asked + " asked.";
+        ? t("stoppedReached", { need: cfg.need })
+        : t("stoppedWrong", { wrong: state.wrong });
+      detail += " " + t("answeredOutOfHtml", { correct: state.correct, asked: asked });
     } else {
-      detail = "You answered <strong>" + state.correct + " of " + asked + "</strong> correctly.";
+      detail = t("answeredOfHtml", { correct: state.correct, asked: asked });
     }
     banner.innerHTML =
-      '<h2 style="margin:0">' + (passed ? icon("party") + " You passed!" : icon("x") + " Not quite — try again") + "</h2>" +
-      '<div class="result-score">' + state.correct + " / " + asked + " correct</div>" +
+      '<h2 style="margin:0">' + (passed ? icon("party") + " " + esc(t("passedTitle")) : icon("x") + " " + esc(t("failedTitle"))) + "</h2>" +
+      '<div class="result-score">' + esc(t("scoreLine", { correct: state.correct, asked: asked })) + "</div>" +
       "<p>" + detail + "</p>" +
-      "<p>You needed <strong>" + cfg.need + " / " + cfg.total + "</strong> correct to pass" +
-      (state.mode === "senior" ? " (65/20 test)." : " (2025 civics test).") + "</p>" +
-      (passed ? "" : "<p>Focus next on the sections below where you missed most.</p>");
+      "<p>" + t("neededLine", { need: cfg.need, total: cfg.total, kind: t(state.mode === "senior" ? "kindSenior" : "kindStandard") }) + "</p>" +
+      (passed ? "" : "<p>" + esc(t("focusNext")) + "</p>");
 
     var missedBox = $("review-missed-only");
     if (missedBox) missedBox.checked = false;
@@ -626,41 +772,49 @@
       if (missedOnly && !isWeak) return false;
       if (!q) return true;
       var mine = localFieldFor(item.id) ? localAnswerFor(item.id) : "";
-      return (item.question + " " + item.answers.join(" ") + " " + mine).toLowerCase().indexOf(q) !== -1;
+      var dispQ = localizedQuestion(item);
+      var haystack = item.question + " " + item.answers.join(" ") + " " + dispQ.question + " " +
+        dispQ.answers.join(" ") + " " + dispQ.category + " " + dispQ.subcategory + " " + mine;
+      return haystack.toLowerCase().indexOf(q) !== -1;
     });
-    $("study-count").textContent = "Showing " + rows.length + " of " + all.length + " questions.";
+    $("study-count").textContent = t("showingCount", { shown: rows.length, total: all.length });
     $("study-list").innerHTML = rows.map(function (item) {
-      var answers = item.answers.map(function (a) { return "<li>" + esc(a) + "</li>"; }).join("");
+      var disp = localizedQuestion(item);
+      var answers = disp.answers.map(function (a) { return "<li>" + esc(a) + "</li>"; }).join("");
       var mine = localFieldFor(item.id) ? localAnswerFor(item.id) : "";
       var s = stats[item.id];
       var dot, cls, label;
-      if (!s) { dot = "dot-unseen"; cls = "unseen"; label = "Unseen"; }
-      else if (s.last === "correct") { dot = "dot-correct"; cls = "ok"; label = "Correct"; }
-      else { dot = "dot-wrong"; cls = "bad"; label = "Missed"; }
+      if (!s) { dot = "dot-unseen"; cls = "unseen"; label = t("statusUnseen"); }
+      else if (s.last === "correct") { dot = "dot-correct"; cls = "ok"; label = t("statusCorrect"); }
+      else { dot = "dot-wrong"; cls = "bad"; label = t("statusMissed"); }
+      var officialEn = lang !== "en"
+        ? '<p class="s-official"><span class="muted">' + esc(t("officialEnglishTitle")) + '</span> <span lang="en">' +
+          item.answers.map(function (a) { return esc(a); }).join("; ") + "</span></p>"
+        : "";
       return '<details class="study-item">' +
-        "<summary><span class=\"dot " + dot + "\" aria-hidden=\"true\"></span>Q" + item.id + ". " + esc(item.question) +
-        '<span class="s-status ' + cls + '">' + label + "</span>" +
+        '<summary><span class="dot ' + dot + '" aria-hidden="true"></span>' + esc(t("qOf", { id: item.id })) + ". " + esc(disp.question) +
+        '<span class="s-status ' + cls + '">' + esc(label) + "</span>" +
         (item.starred ? ' <span class="badge star"></span>' : "") +
-        '<div class="s-meta">' + esc(item.category) + " · " + esc(item.subcategory) + (item.dynamic ? " · answer may change" : "") + "</div></summary>" +
-        "<ul>" + answers + "</ul>" +
-        (mine ? '<p class="s-local"><strong>Your answer:</strong> ' + esc(mine) + "</p>" : "") +
+        '<div class="s-meta">' + esc(disp.category) + " · " + esc(disp.subcategory) + (item.dynamic ? " · " + esc(t("answerMayChange")) : "") + "</div></summary>" +
+        "<ul>" + answers + "</ul>" + officialEn +
+        (mine ? '<p class="s-local"><strong>' + esc(t("yourAnswer")) + "</strong> " + esc(mine) + "</p>" : "") +
         "</details>";
     }).join("");
   }
 
   function shareResult() {
     var asked = state.log.length;
-    var text = "I scored " + state.correct + "/" + asked + " on the 2025 US citizenship civics practice test.";
+    var text = t("shareText", { correct: state.correct, asked: asked });
     var url = location.href.split("#")[0];
     if (navigator.share) {
-      navigator.share({ title: "US Citizenship Test Practice", text: text, url: url }).catch(function () { /* dismissed */ });
+      navigator.share({ title: t("siteTitle"), text: text, url: url }).catch(function () { /* dismissed */ });
       return;
     }
     var copy = text + " " + url;
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(copy).then(function () { flashShare("Copied to clipboard"); }, function () { flashShare("Could not copy"); });
+      navigator.clipboard.writeText(copy).then(function () { flashShare(t("copiedClipboard")); }, function () { flashShare(t("couldNotCopy")); });
     } else {
-      flashShare("Sharing not supported");
+      flashShare(t("sharingUnsupported"));
     }
   }
 
@@ -678,7 +832,7 @@
   function renderHomeStats() {
     var summary = statsSummary();
     var pct = summary.total ? Math.round(summary.seen / summary.total * 100) : 0;
-    $("coverage-count").textContent = summary.seen + " / " + summary.total + " seen";
+    $("coverage-count").textContent = t("seenCount", { seen: summary.seen, total: summary.total });
     $("coverage-fill").style.width = pct + "%";
     $("coverage-bar").setAttribute("aria-valuemax", String(summary.total));
     $("coverage-bar").setAttribute("aria-valuenow", String(summary.seen));
@@ -692,13 +846,13 @@
 
     var bits = [];
     if (attempts === "0") {
-      bits.push("No quizzes finished yet on this device.");
+      bits.push(t("noQuizzes"));
     } else {
-      bits.push("Quizzes finished: " + attempts);
-      if (best) bits.push("Best standard score: " + best.score + "/" + best.asked);
+      bits.push(t("quizzesFinished", { n: attempts }));
+      if (best) bits.push(t("bestScore", { score: best.score, asked: best.asked }));
     }
     if (summary.seen) {
-      bits.push("Correct on last try: " + summary.correctLast + "/" + summary.seen);
+      bits.push(t("correctLastTry", { correct: summary.correctLast, seen: summary.seen }));
     }
     $("home-stats").textContent = bits.join(" · ");
 
@@ -706,10 +860,10 @@
     if (breakdown) {
       var solid = summary.correctLast - summary.weak;
       if (summary.seen === 0) {
-        breakdown.textContent = "Start a quiz to build your progress — review the study list anytime.";
+        breakdown.textContent = t("breakdownEmpty");
       } else {
         var unseen = summary.total - summary.seen;
-        breakdown.textContent = solid + " solid · " + summary.weak + " need practice · " + unseen + " unseen";
+        breakdown.textContent = t("breakdownLine", { solid: solid, weak: summary.weak, unseen: unseen });
       }
     }
 
@@ -717,13 +871,13 @@
     if (weakBtn) {
       weakBtn.disabled = summary.seen === 0;
       weakBtn.textContent = summary.weak > 0
-        ? "Practice " + summary.weak + " weak spot" + (summary.weak === 1 ? "" : "s")
-        : "Practice weak spots";
+        ? t(summary.weak === 1 ? "weakCountOne" : "weakCountOther", { n: summary.weak })
+        : t("weakPractice");
     }
   }
 
   function resetProgress() {
-    var ok = window.confirm("Reset all saved scores and per-question progress on this device? This cannot be undone.");
+    var ok = window.confirm(t("resetConfirm"));
     if (!ok) return;
     try {
       localStorage.removeItem(STATS_KEY);
@@ -745,6 +899,11 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
+    applyStaticStrings();
+    var langSel = $("lang-select");
+    if (langSel) {
+      langSel.addEventListener("change", function () { setLanguage(langSel.value); });
+    }
     $("btn-start-standard").addEventListener("click", function () { startQuiz("standard"); });
     $("btn-start-senior").addEventListener("click", function () { startQuiz("senior"); });
     $("btn-start-weak").addEventListener("click", function () { startQuiz("weak"); });
@@ -758,7 +917,7 @@
     $("btn-wrong").addEventListener("click", function () { grade(false); });
     $("btn-quit").addEventListener("click", function () {
       if (state.log.length === 0) { clearProgress(); showView("home"); return; }
-      var ok = window.confirm("End this quiz early? You'll see your review so far.");
+      var ok = window.confirm(t("quitConfirm"));
       if (ok) finishQuiz();
     });
     $("btn-resume").addEventListener("click", resumeQuiz);

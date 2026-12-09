@@ -92,6 +92,21 @@ body {
 }
 .nav-btn.active, .nav-btn:hover { background: #fff; color: #0a3161; }
 
+.lang-row { display: flex; align-items: center; gap: 10px; }
+.lang-row label { font-size: 0.9rem; opacity: 0.9; }
+.lang-select {
+  border: 1px solid rgba(255,255,255,.4);
+  background: transparent;
+  color: #fff;
+  padding: 10px 12px;
+  min-height: var(--tap);
+  border-radius: 999px;
+  font-size: 1rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.lang-select option { color: #1a2333; }
+
 .view.hidden { display: none; }
 
 .card {
