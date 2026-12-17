@@ -180,6 +180,7 @@ function validateHtmlAssets() {
   });
   if (refs.indexOf("./questions.js") === -1) errors.push("index.html does not load questions.js");
   if (refs.indexOf("./state-data.js") === -1) errors.push("index.html does not load state-data.js");
+  if (refs.indexOf("./study-tips.js") === -1) errors.push("index.html does not load study-tips.js");
   return errors;
 }
 
@@ -227,7 +228,7 @@ function validateServiceWorker() {
 
 function validateScriptSyntax() {
   const errors = [];
-  ["app.js", "sw.js", "questions.js", "questions-es.js", "questions-zh.js", "state-data.js", "translations.js"].forEach(function (file) {
+  ["app.js", "sw.js", "questions.js", "questions-es.js", "questions-zh.js", "state-data.js", "translations.js", "study-tips.js"].forEach(function (file) {
     try {
       // Parse only; never executes the code.
       new Function(fs.readFileSync(path.join(ROOT, file), "utf8"));
@@ -297,6 +298,40 @@ function validateUiText(uiText) {
   return errors;
 }
 
+function validateStudyTips(tips, questions) {
+  const errors = [];
+  if (!tips || typeof tips !== "object" || Array.isArray(tips)) return ["STUDY_TIPS is not an object"];
+  const ids = new Set(questions.map(function (q) { return q.id; }));
+  const keys = Object.keys(tips);
+  if (!keys.length) errors.push("STUDY_TIPS is empty");
+  keys.forEach(function (key) {
+    const id = Number(key);
+    if (!Number.isInteger(id) || !ids.has(id)) {
+      errors.push("STUDY_TIPS has unknown question id " + key);
+      return;
+    }
+    const entry = tips[key];
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      errors.push("STUDY_TIPS[" + key + "] is not an object");
+      return;
+    }
+    ["en", "es", "zh"].forEach(function (locale) {
+      const value = entry[locale];
+      if (typeof value !== "string" || !value.trim()) {
+        errors.push("STUDY_TIPS[" + key + "]." + locale + " is missing or empty");
+      } else if (/[<>]/.test(value)) {
+        errors.push("STUDY_TIPS[" + key + "]." + locale + " contains HTML");
+      } else if (value.length > 400) {
+        errors.push("STUDY_TIPS[" + key + "]." + locale + " is too long");
+      }
+    });
+    Object.keys(entry).forEach(function (locale) {
+      if (["en", "es", "zh"].indexOf(locale) === -1) errors.push("STUDY_TIPS[" + key + "] has unknown locale " + locale);
+    });
+  });
+  return errors;
+}
+
 function validateStateText(states, stateText) {
   const errors = [];
   if (!stateText || typeof stateText !== "object") return ["STATE_TEXT is not an object"];
@@ -330,18 +365,21 @@ function validateI18n() {
   let zhRows;
   let bank;
   let local;
+  let tips;
   try {
     ui = loadGlobals("translations.js", ["UI_TEXT", "CATEGORY_TEXT", "SUBCATEGORY_TEXT", "STATE_TEXT"]);
     esRows = loadGlobals("questions-es.js", ["QUESTIONS_ES"]).QUESTIONS_ES;
     zhRows = loadGlobals("questions-zh.js", ["QUESTIONS_ZH"]).QUESTIONS_ZH;
     bank = loadGlobals("questions.js", ["QUESTIONS"]).QUESTIONS;
     local = loadGlobals("state-data.js", ["STATES"]);
+    tips = loadGlobals("study-tips.js", ["STUDY_TIPS"]).STUDY_TIPS;
   } catch (e) {
     return ["i18n files could not be loaded: " + e.message];
   }
   errors.push.apply(errors, validateUiText(ui.UI_TEXT));
   errors.push.apply(errors, validateQuestionTranslations(bank, { es: esRows, zh: zhRows }));
   errors.push.apply(errors, validateStateText(local.STATES, ui.STATE_TEXT));
+  errors.push.apply(errors, validateStudyTips(tips, bank));
 
   const categories = new Set();
   const subcategories = new Set();
@@ -404,6 +442,7 @@ module.exports = {
   validateScriptSyntax: validateScriptSyntax,
   validateQuestionTranslations: validateQuestionTranslations,
   validateUiText: validateUiText,
+  validateStudyTips: validateStudyTips,
   validateStateText: validateStateText,
   validateI18n: validateI18n,
   validateAll: validateAll

@@ -5,15 +5,25 @@
   var MODES = {
     standard: { total: 20, need: 12, pool: "all", labelKey: "modeStdLabel" },
     senior: { total: 10, need: 6, pool: "starred", labelKey: "modeSenLabel" },
-    weak: { total: 20, need: 12, pool: "weak", labelKey: "modeWeakLabel" }
+    weak: { total: 20, need: 12, pool: "weak", labelKey: "modeWeakLabel" },
+    missed: { total: 0, need: 0, pool: "missed", labelKey: "modeMissedLabel" }
   };
 
   var STATS_KEY = "civics-stats-v1";
   var PROGRESS_KEY = "civics-progress-v1";
   var LOCAL_KEY = "civics-local-v1";
+  var ONBOARD_KEY = "civics-onboarded-v1";
+  var INSTALL_KEY = "civics-install-dismissed-v1";
+  var deferredInstallPrompt = null;
   var pendingResume = null;
   var gradingLock = false;
   var toastTimer = null;
+
+  window.addEventListener("beforeinstallprompt", function (event) {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    showInstallCard();
+  });
 
   var LANG_KEY = "civics-lang-v1";
   var SUPPORTED_LANGS = ["en", "es", "zh"];
@@ -129,6 +139,7 @@
     } else if (!$("view-results").classList.contains("hidden")) {
       renderBreakdown();
       renderResultsList();
+      updateResultButtons();
     } else if (!$("view-study").classList.contains("hidden")) {
       renderStudy();
     }
@@ -144,6 +155,15 @@
     revealed: false,
     finishedEarly: false
   };
+
+  function currentConfig() {
+    var cfg = MODES[state.mode];
+    if (state.mode === "missed") {
+      var total = state.order.length || 1;
+      return { total: total, need: Math.ceil(total * 0.6), pool: "missed", labelKey: cfg.labelKey };
+    }
+    return cfg;
+  }
 
   function $(id) { return document.getElementById(id); }
 
@@ -404,7 +424,7 @@
     state.wrong = saved.wrong || 0;
     state.log = Array.isArray(saved.log) ? saved.log : [];
     state.finishedEarly = !!saved.finishedEarly;
-    $("quiz-need").textContent = MODES[state.mode].need;
+    $("quiz-need").textContent = currentConfig().need;
     showView("quiz");
     renderQuestion();
   }
@@ -427,6 +447,21 @@
     return String(s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
+  }
+
+  function tipFor(id) {
+    if (typeof STUDY_TIPS === "undefined" || !STUDY_TIPS) return "";
+    var tip = STUDY_TIPS[id] || STUDY_TIPS[String(id)];
+    if (!tip) return "";
+    if (typeof tip === "string") return tip;
+    return tip[lang] || tip.en || "";
+  }
+
+  function studyTipHtml(id) {
+    var tip = tipFor(id);
+    if (!tip) return "";
+    return '<aside class="study-tip"><p class="study-tip-title">' + icon("star") + " " +
+      esc(t("studyTipTitle")) + '</p><p class="study-tip-text">' + esc(tip) + "</p></aside>";
   }
 
   function setLive(text) {
@@ -530,13 +565,48 @@
     renderQuestion();
   }
 
+  function startMissedQuiz(ids) {
+    var all = bank();
+    if (!all || !all.length) {
+      alert(t("bankFailed"));
+      return;
+    }
+    var wanted = {};
+    (ids || []).forEach(function (id) { wanted[id] = true; });
+    var pool = all.filter(function (q) { return wanted[q.id]; });
+    if (!pool.length) return;
+    state.mode = "missed";
+    state.order = shuffle(pool);
+    state.index = 0;
+    state.correct = 0;
+    state.wrong = 0;
+    state.log = [];
+    state.finishedEarly = false;
+    $("quiz-need").textContent = currentConfig().need;
+    showView("quiz");
+    renderQuestion();
+  }
+
+  function retryQuiz() {
+    if (state.mode === "missed") {
+      startMissedQuiz(state.order.map(function (q) { return q.id; }));
+    } else {
+      startQuiz(state.mode);
+    }
+  }
+
+  function practiceMissed() {
+    var ids = state.log.filter(function (r) { return !r.userCorrect; }).map(function (r) { return r.id; });
+    startMissedQuiz(ids);
+  }
+
   function failThreshold() {
-    var cfg = MODES[state.mode];
+    var cfg = currentConfig();
     return cfg.total - cfg.need + 1; // 9 for standard, 5 for senior
   }
 
   function updateScoreChips() {
-    var cfg = MODES[state.mode];
+    var cfg = currentConfig();
     $("quiz-correct").textContent = state.correct;
     $("quiz-wrong").textContent = state.wrong;
     var toPass = Math.max(0, cfg.need - state.correct);
@@ -552,7 +622,7 @@
   }
 
   function renderQuestion() {
-    var cfg = MODES[state.mode];
+    var cfg = currentConfig();
     var q = state.order[state.index];
     stopQuestionAudio();
     $("quiz-audio-status").textContent = "";
@@ -605,7 +675,7 @@
         ? '<p class="your-answer"><strong>' + esc(t("yourSavedAnswer")) + "</strong> " + esc(mine) + "</p>"
         : '<p class="your-answer muted">' + esc(t("addYoursHome")) + "</p>";
     }
-    box.innerHTML = '<p class="answers-title">' + esc(t(q.answers.length > 1 ? "answersTitleMany" : "answersTitleOne")) + "</p><ul>" + items + "</ul>" + officialEn + note;
+    box.innerHTML = '<p class="answers-title">' + esc(t(q.answers.length > 1 ? "answersTitleMany" : "answersTitleOne")) + "</p><ul>" + items + "</ul>" + officialEn + note + studyTipHtml(q.id);
     box.classList.remove("hidden");
     $("quiz-grade-row").classList.remove("hidden");
     $("btn-reveal").classList.add("hidden");
@@ -630,7 +700,7 @@
     var card = $("quiz-card");
     card.classList.remove("flash-correct", "flash-wrong");
     card.classList.add(userCorrect ? "flash-correct" : "flash-wrong");
-    var cfgLate = MODES[state.mode];
+    var cfgLate = currentConfig();
     var message = userCorrect
       ? t("liveCorrect", { correct: state.correct, need: cfgLate.need })
       : t("liveWrong", { wrong: state.wrong });
@@ -638,7 +708,7 @@
     var advance = function () {
       card.classList.remove("flash-correct", "flash-wrong");
       gradingLock = false;
-      var cfg = MODES[state.mode];
+      var cfg = currentConfig();
       if (state.correct >= cfg.need || state.wrong >= failThreshold()) {
         state.finishedEarly = true;
         finishQuiz();
@@ -703,12 +773,12 @@
         '<p class="review-q">' + (i + 1) + ". " + esc(disp.question) + "</p>" +
         '<div class="review-meta">' + esc(t("qOf", { id: r.id })) + " · " + esc(disp.category) + (r.starred ? " · 65/20 *" : "") + "</div>" +
         '<p class="review-verdict">' + tag + "</p>" +
-        '<ul class="review-answers">' + answers + "</ul>" + officialEn + "</div>";
+        '<ul class="review-answers">' + answers + "</ul>" + officialEn + studyTipHtml(r.id) + "</div>";
     }).join("");
   }
 
   function finishQuiz() {
-    var cfg = MODES[state.mode];
+    var cfg = currentConfig();
     var asked = state.log.length;
     var passed = state.correct >= cfg.need;
     stopQuestionAudio();
@@ -730,13 +800,14 @@
       '<h2 style="margin:0">' + (passed ? icon("party") + " " + esc(t("passedTitle")) : icon("x") + " " + esc(t("failedTitle"))) + "</h2>" +
       '<div class="result-score">' + esc(t("scoreLine", { correct: state.correct, asked: asked })) + "</div>" +
       "<p>" + detail + "</p>" +
-      "<p>" + t("neededLine", { need: cfg.need, total: cfg.total, kind: t(state.mode === "senior" ? "kindSenior" : "kindStandard") }) + "</p>" +
+      "<p>" + t("neededLine", { need: cfg.need, total: cfg.total, kind: t(state.mode === "senior" ? "kindSenior" : state.mode === "missed" ? "kindDrill" : "kindStandard") }) + "</p>" +
       (passed ? "" : "<p>" + esc(t("focusNext")) + "</p>");
 
     var missedBox = $("review-missed-only");
     if (missedBox) missedBox.checked = false;
     renderBreakdown();
     renderResultsList();
+    updateResultButtons();
 
     try {
       var key = "civics-best-" + state.mode;
@@ -774,7 +845,7 @@
       var mine = localFieldFor(item.id) ? localAnswerFor(item.id) : "";
       var dispQ = localizedQuestion(item);
       var haystack = item.question + " " + item.answers.join(" ") + " " + dispQ.question + " " +
-        dispQ.answers.join(" ") + " " + dispQ.category + " " + dispQ.subcategory + " " + mine;
+        dispQ.answers.join(" ") + " " + dispQ.category + " " + dispQ.subcategory + " " + mine + " " + tipFor(item.id);
       return haystack.toLowerCase().indexOf(q) !== -1;
     });
     $("study-count").textContent = t("showingCount", { shown: rows.length, total: all.length });
@@ -796,7 +867,7 @@
         '<span class="s-status ' + cls + '">' + esc(label) + "</span>" +
         (item.starred ? ' <span class="badge star"></span>' : "") +
         '<div class="s-meta">' + esc(disp.category) + " · " + esc(disp.subcategory) + (item.dynamic ? " · " + esc(t("answerMayChange")) : "") + "</div></summary>" +
-        "<ul>" + answers + "</ul>" + officialEn +
+        "<ul>" + answers + "</ul>" + officialEn + studyTipHtml(item.id) +
         (mine ? '<p class="s-local"><strong>' + esc(t("yourAnswer")) + "</strong> " + esc(mine) + "</p>" : "") +
         "</details>";
     }).join("");
@@ -889,6 +960,95 @@
     renderHomeStats();
   }
 
+  function updateResultButtons() {
+    var count = state.log.filter(function (r) { return !r.userCorrect; }).length;
+    ["btn-practice-missed", "btn-practice-missed-bottom"].forEach(function (id) {
+      var btn = $(id);
+      if (!btn) return;
+      btn.classList.toggle("hidden", count === 0);
+      if (count > 0) btn.textContent = t("practiceMissedBtn", { n: count });
+    });
+    var retryLabel = t(state.mode === "missed" ? "retryDrillBtn" : "retryBtn");
+    ["btn-retry", "btn-retry-bottom"].forEach(function (id) {
+      var btn = $(id);
+      if (btn) btn.textContent = retryLabel;
+    });
+  }
+
+  function initOnboarding() {
+    var card = $("onboard-card");
+    if (!card) return;
+    var seen = false;
+    try { seen = !!localStorage.getItem(ONBOARD_KEY); } catch (e) { /* ignore */ }
+    card.classList.toggle("hidden", seen);
+    var btn = $("btn-dismiss-onboard");
+    if (!btn) return;
+    btn.addEventListener("click", function () {
+      try { localStorage.setItem(ONBOARD_KEY, "1"); } catch (e) { /* ignore */ }
+      card.classList.add("hidden");
+    });
+  }
+
+  function isStandalone() {
+    return !!(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+      window.navigator.standalone === true;
+  }
+
+  function isIos() {
+    var ua = navigator.userAgent || "";
+    return /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  }
+
+  function installDismissed() {
+    try { return !!localStorage.getItem(INSTALL_KEY); } catch (e) { return false; }
+  }
+
+  function showInstallCard() {
+    var card = $("install-card");
+    if (!card || isStandalone() || installDismissed()) return;
+    var ios = isIos();
+    var btn = $("btn-install-app");
+    var iosLine = $("install-ios");
+    if (btn) btn.classList.toggle("hidden", ios || !deferredInstallPrompt);
+    if (iosLine) iosLine.classList.toggle("hidden", !ios);
+    card.classList.remove("hidden");
+  }
+
+  function initInstallHint() {
+    var card = $("install-card");
+    if (!card) return;
+    var dismiss = $("btn-dismiss-install");
+    if (dismiss) dismiss.addEventListener("click", function () {
+      try { localStorage.setItem(INSTALL_KEY, "1"); } catch (e) { /* ignore */ }
+      card.classList.add("hidden");
+    });
+    var installBtn = $("btn-install-app");
+    if (installBtn) installBtn.addEventListener("click", function () {
+      if (!deferredInstallPrompt) return;
+      var promptEvent = deferredInstallPrompt;
+      deferredInstallPrompt = null;
+      promptEvent.prompt();
+      if (promptEvent.userChoice && promptEvent.userChoice.then) {
+        promptEvent.userChoice.then(function () {
+          card.classList.add("hidden");
+        }, function () {
+          card.classList.add("hidden");
+        });
+      } else {
+        card.classList.add("hidden");
+      }
+    });
+    window.addEventListener("appinstalled", function () {
+      deferredInstallPrompt = null;
+      card.classList.add("hidden");
+    });
+    if (isStandalone() || installDismissed()) {
+      card.classList.add("hidden");
+      return;
+    }
+    if (isIos() || deferredInstallPrompt) showInstallCard();
+  }
+
   // ---------- Wire ----------
   function registerServiceWorker() {
     if (!("serviceWorker" in navigator)) return;
@@ -925,8 +1085,10 @@
       clearProgress();
       renderHomeStats();
     });
-    $("btn-retry").addEventListener("click", function () { startQuiz(state.mode); });
-    $("btn-retry-bottom").addEventListener("click", function () { startQuiz(state.mode); });
+    $("btn-retry").addEventListener("click", retryQuiz);
+    $("btn-retry-bottom").addEventListener("click", retryQuiz);
+    $("btn-practice-missed").addEventListener("click", practiceMissed);
+    $("btn-practice-missed-bottom").addEventListener("click", practiceMissed);
     $("btn-home").addEventListener("click", function () { showView("home"); });
     $("btn-home-bottom").addEventListener("click", function () { showView("home"); });
     $("btn-share").addEventListener("click", shareResult);
@@ -950,6 +1112,8 @@
     renderHomeStats();
     renderResume();
     initLocalSetup();
+    initOnboarding();
+    initInstallHint();
     registerServiceWorker();
   });
 })();

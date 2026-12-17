@@ -363,6 +363,32 @@ body {
 .s-status.bad { color: var(--red); }
 .s-status.unseen { color: var(--muted); font-weight: 400; }
 
+/* First-visit guide, install hint, and unofficial study tips. */
+.onboard h2 { margin: 0 0 8px; font-size: 1.15rem; }
+.onboard-steps { margin: 0 0 14px; padding-left: 22px; }
+.onboard-steps li { margin: 6px 0; }
+.install-card h2 { margin: 0 0 4px; font-size: 1.05rem; }
+.install-card p { margin: 0 0 8px; }
+.install-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.study-tip {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-left: 4px solid var(--blue);
+  background: var(--bg);
+  border-radius: 6px;
+}
+.study-tip-title {
+  margin: 0 0 2px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--blue);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.study-tip-title .icon { width: 14px; height: 14px; flex: none; }
+.study-tip-text { margin: 0; font-size: 0.93rem; }
+
 .site-footer { margin-top: 24px; padding: 18px 0 calc(34px + var(--safe-b)); color: var(--muted); font-size: 0.85rem; }
 .site-footer a { color: var(--blue); }
 

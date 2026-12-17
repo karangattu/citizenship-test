@@ -73,6 +73,16 @@
   <main class="wrap">
     <!-- HOME / START -->
     <section id="view-home" class="view">
+      <div id="onboard-card" class="card onboard hidden" role="region" aria-labelledby="onboard-title">
+        <h2 id="onboard-title" data-i18n="onboardTitle">How to practice</h2>
+        <ol class="onboard-steps">
+          <li data-i18n="onboardStep1">Listen to the question, or show it if you prefer to read.</li>
+          <li data-i18n="onboardStep2">Say your answer out loud, like in the real interview.</li>
+          <li data-i18n="onboardStep3">Reveal the official answer and grade yourself honestly.</li>
+        </ol>
+        <button id="btn-dismiss-onboard" class="btn secondary small" type="button" data-i18n="onboardDismiss">Got it</button>
+      </div>
+
       <div id="resume-banner" class="card resume hidden">
         <h2 data-i18n="resumeTitle">Pick up where you left off</h2>
         <p id="resume-text"></p>
@@ -161,6 +171,16 @@
           </div>
         </details>
       </div>
+
+      <div id="install-card" class="card install-card hidden" role="region" aria-labelledby="install-title">
+        <h2 id="install-title" data-i18n="installTitle">Practice offline — install the app</h2>
+        <p class="muted" data-i18n="installDesc">Add this practice test to your home screen. It works offline after the first visit.</p>
+        <p id="install-ios" class="muted hidden" data-i18n-html="installIosHtml">On iPhone or iPad: tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</p>
+        <div class="install-actions">
+          <button id="btn-install-app" class="btn secondary" type="button" data-i18n="installBtn">Install app</button>
+          <button id="btn-dismiss-install" class="btn ghost" type="button" data-i18n="installDismiss">Not now</button>
+        </div>
+      </div>
     </section>
 
     <!-- QUIZ -->
@@ -214,6 +234,7 @@
       <div id="results-breakdown" class="card breakdown-card hidden"></div>
       <div class="result-actions">
         <button id="btn-retry" class="btn primary" data-i18n="retryBtn">New randomized quiz</button>
+        <button id="btn-practice-missed" class="btn secondary hidden" type="button">Practice missed</button>
         <button id="btn-review-study" class="btn secondary" data-i18n="reviewStudyBtn">Study all 128</button>
         <button id="btn-share" class="btn ghost" data-i18n="shareBtn">Share result</button>
         <button id="btn-home" class="btn ghost" data-i18n="homeBtn">Home</button>
@@ -226,6 +247,7 @@
       <div id="results-list"></div>
       <div class="result-actions sticky-actions">
         <button id="btn-retry-bottom" class="btn primary" data-i18n="retryBtn">New randomized quiz</button>
+        <button id="btn-practice-missed-bottom" class="btn secondary hidden" type="button">Practice missed</button>
         <button id="btn-home-bottom" class="btn ghost" data-i18n="homeBtn">Home</button>
       </div>
     </section>
@@ -276,6 +298,7 @@
   <script src="./questions-zh.js"></script>
   <script src="./state-data.js"></script>
   <script src="./translations.js"></script>
+  <script src="./study-tips.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

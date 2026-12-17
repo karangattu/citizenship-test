@@ -136,6 +136,27 @@ test("UI strings exist in English, Spanish, and Simplified Chinese", function ()
   assert.ok(validate.validateUiText(broken).length > 0, "a missing string is rejected");
 });
 
+test("study tips are plain-text, localized, and only reference real questions", function () {
+  const tips = validate.loadGlobals("study-tips.js", ["STUDY_TIPS"]).STUDY_TIPS;
+  assert.deepEqual(validate.validateStudyTips(tips, bank), []);
+  assert.ok(Object.keys(tips).length >= 20, "curated study tips exist");
+  assert.ok(tips[7] && tips[7].en && tips[7].es && tips[7].zh, "Q7 has tips in every language");
+
+  const unknown = JSON.parse(JSON.stringify(tips));
+  unknown[999] = { en: "x", es: "x", zh: "x" };
+  assert.ok(validate.validateStudyTips(unknown, bank).length > 0, "unknown question ids are rejected");
+
+  const withHtml = JSON.parse(JSON.stringify(tips));
+  withHtml[7].en = "<b>bad</b>";
+  assert.ok(validate.validateStudyTips(withHtml, bank).length > 0, "HTML in tips is rejected");
+
+  const missingLocale = JSON.parse(JSON.stringify(tips));
+  delete missingLocale[7].zh;
+  assert.ok(validate.validateStudyTips(missingLocale, bank).length > 0, "missing translations are rejected");
+
+  assert.ok(validate.validateStudyTips({}, bank).length > 0, "an empty tips file is rejected");
+});
+
 test("state names and capitals are translated for Spanish and Chinese", function () {
   assert.deepEqual(validate.validateStateText(local.STATES, ui.STATE_TEXT), []);
   assert.equal(ui.STATE_TEXT.es.NY.name, "Nueva York");

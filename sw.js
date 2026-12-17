@@ -1,6 +1,6 @@
 /* Offline support. App shell is cached; content files are network-first so
    updates to questions or code appear immediately when online. */
-var CACHE = "civics-v3";
+var CACHE = "civics-v4";
 var SHELL = [
   "./",
   "./index.html",
@@ -11,6 +11,7 @@ var SHELL = [
   "./questions-zh.js",
   "./state-data.js",
   "./translations.js",
+  "./study-tips.js",
   "./manifest.webmanifest",
   "./favicon.svg",
   "./icons/icon-192.png",
